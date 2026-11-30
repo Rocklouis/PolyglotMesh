@@ -5,6 +5,8 @@ import org.springframework.stereotype.Component;
 @Component
 public class InputValidator {
 
+    private static final int MAX_CODE_LENGTH = 20000;
+
     public String validate(String language, String code) {
 
         if (language == null || language.isBlank()) {
@@ -15,7 +17,7 @@ public class InputValidator {
             return "Code cannot be empty";
         }
 
-        String lang = language.toLowerCase().trim();
+        String lang = language.trim().toLowerCase();
 
         if (!lang.equals("python") &&
             !lang.equals("py") &&
@@ -23,6 +25,10 @@ public class InputValidator {
             !lang.equals("js")) {
 
             return "Unsupported language: " + language;
+        }
+
+        if (code.length() > MAX_CODE_LENGTH) {
+            return "Code exceeds maximum allowed length";
         }
 
         return null;
