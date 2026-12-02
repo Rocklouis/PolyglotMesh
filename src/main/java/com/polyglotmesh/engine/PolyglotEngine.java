@@ -2,20 +2,30 @@ package com.polyglotmesh.engine;
 
 import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.util.concurrent.ScheduledFuture;
 
 import org.graalvm.polyglot.Context;
 import org.graalvm.polyglot.Value;
 import org.springframework.stereotype.Component;
 
+import com.polyglotmesh.security.sandbox.ExecutionGuard;
 import com.polyglotmesh.security.sandbox.SandboxConfig;
 
 @Component
 public class PolyglotEngine {
 
-    private final SandboxConfig sandboxConfig;
+    private static final Duration EXECUTION_TIMEOUT =
+            Duration.ofSeconds(5);
 
-    public PolyglotEngine(SandboxConfig sandboxConfig) {
+    private final SandboxConfig sandboxConfig;
+    private final ExecutionGuard executionGuard;
+
+    public PolyglotEngine(
+            SandboxConfig sandboxConfig,
+            ExecutionGuard executionGuard) {
         this.sandboxConfig = sandboxConfig;
+        this.executionGuard = executionGuard;
     }
 
     public boolean isReady() {
@@ -30,44 +40,42 @@ public class PolyglotEngine {
     ) {}
 
     public EvalResult evalPython(String code) {
-        ByteArrayOutputStream out = new ByteArrayOutputStream();
-        ByteArrayOutputStream err = new ByteArrayOutputStream();
-
-        try (Context context = sandboxConfig.createPythonContext(out,err)) {
-
-            Value result = context.eval("python", code);
-
-            return new EvalResult(
-                    out.toString(StandardCharsets.UTF_8),
-                    err.toString(StandardCharsets.UTF_8),
-                    result == null ? null : result.toString(),
-                    null
-            );
-
-        } catch (Exception e) {
-            return new EvalResult(
-                    out.toString(StandardCharsets.UTF_8),
-                    err.toString(StandardCharsets.UTF_8),
-                    null,
-                    e.toString()
-            );
-        }
+        return execute("python", code, true);
     }
 
     public EvalResult evalJavaScript(String code) {
+        return execute("js", code, false);
+    }
+
+    private EvalResult execute(
+            String language,
+            String code,
+            boolean python) {
+
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         ByteArrayOutputStream err = new ByteArrayOutputStream();
 
-        try (Context context = sandboxConfig.createJavaScriptContext(out,err)) {
+        try (Context context = python
+                ? sandboxConfig.createPythonContext(out, err)
+                : sandboxConfig.createJavaScriptContext(out, err)) {
 
-            Value result = context.eval("js", code);
+            ScheduledFuture<?> timeout =
+                    executionGuard.scheduleCancellation(
+                            context, EXECUTION_TIMEOUT);
 
-            return new EvalResult(
-                    out.toString(StandardCharsets.UTF_8),
-                    err.toString(StandardCharsets.UTF_8),
-                    result == null ? null : result.toString(),
-                    null
-            );
+            try {
+                Value result = context.eval(language, code);
+
+                return new EvalResult(
+                        out.toString(StandardCharsets.UTF_8),
+                        err.toString(StandardCharsets.UTF_8),
+                        result == null ? null : result.toString(),
+                        null
+                );
+
+            } finally {
+                timeout.cancel(false);
+            }
 
         } catch (Exception e) {
             return new EvalResult(
