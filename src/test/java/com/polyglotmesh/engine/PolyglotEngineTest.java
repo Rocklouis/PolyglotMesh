@@ -1,6 +1,7 @@
 package com.polyglotmesh.engine;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import org.junit.jupiter.api.Test;
 
@@ -28,4 +29,23 @@ class PolyglotEngineTest {
             guard.shutdown();
         }
     }
+    @Test
+void shouldStopJavaScriptExecutionAfterTimeout() {
+
+    ExecutionGuard guard = new ExecutionGuard();
+
+    PolyglotEngine engine = new PolyglotEngine(
+            new SandboxConfig(), guard);
+
+    try {
+        PolyglotEngine.EvalResult result =
+                engine.evalJavaScript("while (true) {}");
+
+        assertNotNull(result.error(),
+                "Execution should stop after timeout");
+
+    } finally {
+        guard.shutdown();
+    }
+}
 }
