@@ -1,0 +1,44 @@
+package com.polyglotmesh.security.validation;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import org.junit.jupiter.api.Test;
+
+class InputValidatorTest {
+
+    private final InputValidator validator = new InputValidator();
+
+    @Test
+    void shouldRejectEmptyLanguage() {
+        assertEquals(
+                "Language cannot be empty",
+                validator.validate("", "print('Hello')")
+        );
+    }
+
+    @Test
+    void shouldRejectEmptyCode() {
+        assertEquals(
+                "Code cannot be empty",
+                validator.validate("python", "")
+        );
+    }
+
+    @Test
+    void shouldRejectUnsupportedLanguage() {
+        assertEquals(
+                "Unsupported language: java",
+                validator.validate("java", "System.out.println(1)")
+        );
+    }
+
+    @Test
+    void shouldAcceptValidPythonCode() {
+        assertNull(validator.validate("python", "print('Hello')"));
+    }
+
+    @Test
+    void shouldAcceptValidJavaScriptCode() {
+        assertNull(validator.validate("javascript", "console.log('Hello')"));
+    }
+}

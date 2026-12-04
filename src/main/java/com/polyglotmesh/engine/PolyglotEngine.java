@@ -11,6 +11,7 @@ import org.springframework.stereotype.Component;
 
 import com.polyglotmesh.security.sandbox.ExecutionGuard;
 import com.polyglotmesh.security.sandbox.SandboxConfig;
+import com.polyglotmesh.security.validation.InputValidator;
 
 @Component
 public class PolyglotEngine {
@@ -20,13 +21,16 @@ public class PolyglotEngine {
 
     private final SandboxConfig sandboxConfig;
     private final ExecutionGuard executionGuard;
+    private final InputValidator inputValidator;
+   public PolyglotEngine(
+        SandboxConfig sandboxConfig,
+        ExecutionGuard executionGuard,
+        InputValidator inputValidator) {
 
-    public PolyglotEngine(
-            SandboxConfig sandboxConfig,
-            ExecutionGuard executionGuard) {
-        this.sandboxConfig = sandboxConfig;
-        this.executionGuard = executionGuard;
-    }
+    this.sandboxConfig = sandboxConfig;
+    this.executionGuard = executionGuard;
+    this.inputValidator = inputValidator;
+}
 
     public boolean isReady() {
         return true;
@@ -51,6 +55,13 @@ public class PolyglotEngine {
             String language,
             String code,
             boolean python) {
+                String validationError = inputValidator.validate(language, code);
+
+if (validationError != null) {
+    return new EvalResult(
+            "", "", null, validationError
+    );
+}
 
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         ByteArrayOutputStream err = new ByteArrayOutputStream();

@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test;
 
 import com.polyglotmesh.security.sandbox.ExecutionGuard;
 import com.polyglotmesh.security.sandbox.SandboxConfig;
+import com.polyglotmesh.security.validation.InputValidator;
 
 class PolyglotEngineTest {
 
@@ -16,7 +17,7 @@ class PolyglotEngineTest {
         ExecutionGuard guard = new ExecutionGuard();
 
         PolyglotEngine engine = new PolyglotEngine(
-                new SandboxConfig(), guard);
+                new SandboxConfig(), guard, new InputValidator());
 
         try {
             PolyglotEngine.EvalResult result =
@@ -35,7 +36,7 @@ void shouldStopJavaScriptExecutionAfterTimeout() {
     ExecutionGuard guard = new ExecutionGuard();
 
     PolyglotEngine engine = new PolyglotEngine(
-            new SandboxConfig(), guard);
+            new SandboxConfig(), guard, new InputValidator());
 
     try {
         PolyglotEngine.EvalResult result =
