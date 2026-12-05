@@ -41,4 +41,27 @@ class InputValidatorTest {
     void shouldAcceptValidJavaScriptCode() {
         assertNull(validator.validate("javascript", "console.log('Hello')"));
     }
+    @Test
+void shouldRejectCodeExceedingMaximumLength() {
+    String code = "a".repeat(20001);
+
+    assertEquals(
+            "Code exceeds maximum allowed length",
+            validator.validate("python", code)
+    );
+}
+@Test
+void shouldRejectNullLanguage() {
+    assertEquals(
+            "Language cannot be empty",
+            validator.validate(null, "print('Hello')")
+    );
+}
+@Test
+void shouldRejectNullCode() {
+    assertEquals(
+            "Code cannot be empty",
+            validator.validate("python", null)
+    );
+}
 }
