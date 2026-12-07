@@ -39,4 +39,14 @@ class DataBindingValidatorTest {
         String key = "a".repeat(101);
         assertNotNull(validator.validateKey(key));
     }
+
+    @Test
+    void shouldRejectPythonReservedKeyword() {
+        assertNotNull(validator.validateKey("class"));
+    }
+
+    @Test
+    void shouldRejectJavaScriptReservedKeyword() {
+        assertNotNull(validator.validateKey("function"));
+    }
 }
