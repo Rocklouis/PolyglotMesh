@@ -1,3 +1,4 @@
+
 package com.polyglotmesh.api;
 
 import com.polyglotmesh.engine.PolyglotEngine;
@@ -9,6 +10,9 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+
+import reactor.core.publisher.Mono;
+import reactor.core.scheduler.Schedulers;
 
 @RestController
 @RequestMapping("/api")
@@ -40,17 +44,16 @@ public class ExecutionController {
     ) {}
 
     @PostMapping("/execute")
-    public ResponseEntity<ExecutionResponse> execute(
-            @RequestBody ExecutionRequest request) {
+    public Mono<ResponseEntity<ExecutionResponse>> execute(
+            @RequestBody(required = false) ExecutionRequest request) {
 
         if (request == null) {
-            return ResponseEntity.badRequest().body(
-                    new ExecutionResponse(
-                            false,
-                            "",
-                            "",
-                            null,
-                            "Request cannot be empty"
+            return Mono.just(
+                    ResponseEntity.badRequest().body(
+                            new ExecutionResponse(
+                                    false, "", "", null,
+                                    "Request cannot be empty"
+                            )
                     )
             );
         }
@@ -61,33 +64,35 @@ public class ExecutionController {
         );
 
         if (validationError != null) {
-            return ResponseEntity.badRequest().body(
-                    new ExecutionResponse(
-                            false,
-                            "",
-                            "",
-                            null,
-                            validationError
+            return Mono.just(
+                    ResponseEntity.badRequest().body(
+                            new ExecutionResponse(
+                                    false, "", "", null,
+                                    validationError
+                            )
                     )
             );
         }
 
-        PolyglotEngine.EvalResult result =
-                engine.eval(
-                        request.language(),
-                        request.code()
-                );
+        return Mono.fromCallable(() -> {
 
-        boolean success = result.error() == null;
+            PolyglotEngine.EvalResult result = engine.eval(
+                    request.language(),
+                    request.code()
+            );
 
-        return ResponseEntity.ok(
-                new ExecutionResponse(
-                        success,
-                        result.stdout() == null ? "" : result.stdout(),
-                        result.stderr() == null ? "" : result.stderr(),
-                        result.value(),
-                        result.error()
-                )
-        );
+            boolean success = result.error() == null;
+
+            return ResponseEntity.ok(
+                    new ExecutionResponse(
+                            success,
+                            result.stdout() == null ? "" : result.stdout(),
+                            result.stderr() == null ? "" : result.stderr(),
+                            result.value(),
+                            result.error()
+                    )
+            );
+
+        }).subscribeOn(Schedulers.boundedElastic());
     }
 }

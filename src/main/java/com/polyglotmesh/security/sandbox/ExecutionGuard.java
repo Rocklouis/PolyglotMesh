@@ -1,9 +1,11 @@
+
 package com.polyglotmesh.security.sandbox;
 
 import org.graalvm.polyglot.Context;
 import org.springframework.stereotype.Component;
 
 import jakarta.annotation.PreDestroy;
+
 import java.time.Duration;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
@@ -17,11 +19,17 @@ public class ExecutionGuard {
             Executors.newSingleThreadScheduledExecutor();
 
     public ScheduledFuture<?> scheduleCancellation(
-            Context context, Duration timeout) {
+            Context context,
+            Duration timeout) {
 
-        if (context == null || timeout == null
-                || timeout.isZero() || timeout.isNegative()) {
-            throw new IllegalArgumentException("Invalid context or timeout");
+        if (context == null
+                || timeout == null
+                || timeout.isZero()
+                || timeout.isNegative()) {
+
+            throw new IllegalArgumentException(
+                    "Invalid context or timeout"
+            );
         }
 
         return scheduler.schedule(() -> {
