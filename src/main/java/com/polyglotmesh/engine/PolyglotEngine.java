@@ -2,13 +2,35 @@ package com.polyglotmesh.engine;
 
 import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.util.concurrent.ScheduledFuture;
 
 import org.graalvm.polyglot.Context;
 import org.graalvm.polyglot.Value;
 import org.springframework.stereotype.Component;
 
+import com.polyglotmesh.security.sandbox.ExecutionGuard;
+import com.polyglotmesh.security.sandbox.SandboxConfig;
+import com.polyglotmesh.security.validation.InputValidator;
+
 @Component
 public class PolyglotEngine {
+
+    private static final Duration EXECUTION_TIMEOUT =
+            Duration.ofSeconds(5);
+
+    private final SandboxConfig sandboxConfig;
+    private final ExecutionGuard executionGuard;
+    private final InputValidator inputValidator;
+   public PolyglotEngine(
+        SandboxConfig sandboxConfig,
+        ExecutionGuard executionGuard,
+        InputValidator inputValidator) {
+
+    this.sandboxConfig = sandboxConfig;
+    this.executionGuard = executionGuard;
+    this.inputValidator = inputValidator;
+}
 
     public boolean isReady() {
         return true;
@@ -22,52 +44,49 @@ public class PolyglotEngine {
     ) {}
 
     public EvalResult evalPython(String code) {
-        ByteArrayOutputStream out = new ByteArrayOutputStream();
-        ByteArrayOutputStream err = new ByteArrayOutputStream();
-
-        try (Context context = Context.newBuilder("python")
-                .allowAllAccess(false)
-                .out(out)
-                .err(err)
-                .build()) {
-
-            Value result = context.eval("python", code);
-
-            return new EvalResult(
-                    out.toString(StandardCharsets.UTF_8),
-                    err.toString(StandardCharsets.UTF_8),
-                    result == null ? null : result.toString(),
-                    null
-            );
-
-        } catch (Exception e) {
-            return new EvalResult(
-                    out.toString(StandardCharsets.UTF_8),
-                    err.toString(StandardCharsets.UTF_8),
-                    null,
-                    e.toString()
-            );
-        }
+        return execute("python", code, true);
     }
 
     public EvalResult evalJavaScript(String code) {
+        return execute("js", code, false);
+    }
+
+    private EvalResult execute(
+            String language,
+            String code,
+            boolean python) {
+                String validationError = inputValidator.validate(language, code);
+
+if (validationError != null) {
+    return new EvalResult(
+            "", "", null, validationError
+    );
+}
+
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         ByteArrayOutputStream err = new ByteArrayOutputStream();
 
-        try (Context context = Context.newBuilder("js")
-                .allowAllAccess(false)
-                .out(out)
-                .err(err)
-                .build()) {
+        try (Context context = python
+                ? sandboxConfig.createPythonContext(out, err)
+                : sandboxConfig.createJavaScriptContext(out, err)) {
 
-            Value result = context.eval("js", code);
+            ScheduledFuture<?> timeout =
+                    executionGuard.scheduleCancellation(
+                            context, EXECUTION_TIMEOUT);
 
-            return new EvalResult(
-                    out.toString(StandardCharsets.UTF_8),
-                    err.toString(StandardCharsets.UTF_8),
-                    result == null ? null : result.toString(),
-                    null
-            );
+            try {
+                Value result = context.eval(language, code);
+
+                return new EvalResult(
+                        out.toString(StandardCharsets.UTF_8),
+                        err.toString(StandardCharsets.UTF_8),
+                        result == null ? null : result.toString(),
+                        null
+                );
+
+            } finally {
+                timeout.cancel(false);
+            }
 
         } catch (Exception e) {
             return new EvalResult(
