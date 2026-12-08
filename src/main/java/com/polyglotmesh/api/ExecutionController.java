@@ -1,4 +1,7 @@
+
 package com.polyglotmesh.api;
+
+import java.util.Map;
 
 import com.polyglotmesh.engine.PolyglotEngine;
 import com.polyglotmesh.security.validation.InputValidator;
@@ -9,6 +12,9 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+
+import reactor.core.publisher.Mono;
+import reactor.core.scheduler.Schedulers;
 
 @RestController
 @RequestMapping("/api")
@@ -28,7 +34,8 @@ public class ExecutionController {
 
     public record ExecutionRequest(
             String language,
-            String code
+            String code,
+            Map<String, Object> bindings
     ) {}
 
     public record ExecutionResponse(
@@ -36,21 +43,22 @@ public class ExecutionController {
             String stdout,
             String stderr,
             String value,
-            String error
+            String error,
+            Map<String, Object> bindings
     ) {}
 
     @PostMapping("/execute")
-    public ResponseEntity<ExecutionResponse> execute(
-            @RequestBody ExecutionRequest request) {
+    public Mono<ResponseEntity<ExecutionResponse>> execute(
+            @RequestBody(required = false) ExecutionRequest request) {
 
         if (request == null) {
-            return ResponseEntity.badRequest().body(
-                    new ExecutionResponse(
-                            false,
-                            "",
-                            "",
-                            null,
-                            "Request cannot be empty"
+            return Mono.just(
+                    ResponseEntity.badRequest().body(
+                            new ExecutionResponse(
+                                    false, "", "", null,
+                                    "Request cannot be empty",
+                                    Map.of()
+                            )
                     )
             );
         }
@@ -61,33 +69,38 @@ public class ExecutionController {
         );
 
         if (validationError != null) {
-            return ResponseEntity.badRequest().body(
-                    new ExecutionResponse(
-                            false,
-                            "",
-                            "",
-                            null,
-                            validationError
+            return Mono.just(
+                    ResponseEntity.badRequest().body(
+                            new ExecutionResponse(
+                                    false, "", "", null,
+                                    validationError,
+                                    Map.of()
+                            )
                     )
             );
         }
 
-        PolyglotEngine.EvalResult result =
-                engine.eval(
-                        request.language(),
-                        request.code()
-                );
+        return Mono.fromCallable(() -> {
 
-        boolean success = result.error() == null;
+            PolyglotEngine.EvalResult result = engine.eval(
+                    request.language(),
+                    request.code(),
+                    request.bindings()
+            );
 
-        return ResponseEntity.ok(
-                new ExecutionResponse(
-                        success,
-                        result.stdout() == null ? "" : result.stdout(),
-                        result.stderr() == null ? "" : result.stderr(),
-                        result.value(),
-                        result.error()
-                )
-        );
+            boolean success = result.error() == null;
+
+            return ResponseEntity.ok(
+                    new ExecutionResponse(
+                            success,
+                            result.stdout() == null ? "" : result.stdout(),
+                            result.stderr() == null ? "" : result.stderr(),
+                            result.value(),
+                            result.error(),
+                            result.bindings()
+                    )
+            );
+
+        }).subscribeOn(Schedulers.boundedElastic());
     }
 }

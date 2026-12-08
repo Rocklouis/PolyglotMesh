@@ -1,3 +1,4 @@
+
 package com.polyglotmesh.security.validation;
 
 import org.springframework.stereotype.Component;
@@ -22,7 +23,8 @@ public class InputValidator {
         if (!lang.equals("python") &&
             !lang.equals("py") &&
             !lang.equals("javascript") &&
-            !lang.equals("js")) {
+            !lang.equals("js") &&
+            !lang.equals("java")) {
 
             return "Unsupported language: " + language;
         }

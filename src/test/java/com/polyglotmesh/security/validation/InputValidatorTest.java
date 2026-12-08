@@ -1,7 +1,9 @@
+
 package com.polyglotmesh.security.validation;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+
 import org.junit.jupiter.api.Test;
 
 class InputValidatorTest {
@@ -27,8 +29,8 @@ class InputValidatorTest {
     @Test
     void shouldRejectUnsupportedLanguage() {
         assertEquals(
-                "Unsupported language: java",
-                validator.validate("java", "System.out.println(1)")
+                "Unsupported language: ruby",
+                validator.validate("ruby", "puts 1")
         );
     }
 
@@ -41,27 +43,40 @@ class InputValidatorTest {
     void shouldAcceptValidJavaScriptCode() {
         assertNull(validator.validate("javascript", "console.log('Hello')"));
     }
-    @Test
-void shouldRejectCodeExceedingMaximumLength() {
-    String code = "a".repeat(20001);
 
-    assertEquals(
-            "Code exceeds maximum allowed length",
-            validator.validate("python", code)
-    );
-}
-@Test
-void shouldRejectNullLanguage() {
-    assertEquals(
-            "Language cannot be empty",
-            validator.validate(null, "print('Hello')")
-    );
-}
-@Test
-void shouldRejectNullCode() {
-    assertEquals(
-            "Code cannot be empty",
-            validator.validate("python", null)
-    );
-}
+    @Test
+    void shouldAcceptValidJavaCode() {
+        assertNull(
+                validator.validate(
+                        "java",
+                        "public class Main { public static void main(String[] args) {} }"
+                )
+        );
+    }
+
+    @Test
+    void shouldRejectCodeExceedingMaximumLength() {
+        String code = "a".repeat(20001);
+
+        assertEquals(
+                "Code exceeds maximum allowed length",
+                validator.validate("python", code)
+        );
+    }
+
+    @Test
+    void shouldRejectNullLanguage() {
+        assertEquals(
+                "Language cannot be empty",
+                validator.validate(null, "print('Hello')")
+        );
+    }
+
+    @Test
+    void shouldRejectNullCode() {
+        assertEquals(
+                "Code cannot be empty",
+                validator.validate("python", null)
+        );
+    }
 }

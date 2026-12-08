@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from "react";
 import Editor from "@monaco-editor/react";
 import { executeCode } from "./services/executionService";
@@ -65,6 +66,18 @@ function App() {
   const [activeTab, setActiveTab] = useState("Java");
   const [codes, setCodes] = useState(loadSavedCodes);
 
+  const [bindingJson, setBindingJson] = useState(
+    JSON.stringify(
+      {
+        shared: {
+          score: 80
+        }
+      },
+      null,
+      2
+    )
+  );
+
   const [output, setOutput] = useState(
     "Welcome to PolyglotMesh.\nSelect a language and write your code."
   );
@@ -95,79 +108,134 @@ function App() {
     setSaveStatus("Saving...");
   };
 
-const handleRun = async () => {
-  const code = codes[activeTab];
+  const handleRun = async () => {
+    const code = codes[activeTab];
 
-  if (!code.trim()) {
-    setOutput("Cannot execute empty code.");
-    setExecutionStatus("Error");
-    return;
-  }
-
-  if (isRunning) {
-    return;
-  }
-
-  setIsRunning(true);
-  setExecutionStatus("Running");
-  setOutput(
-    `Executing ${languages[activeTab].label}...\n\nPlease wait.`
-  );
-
-  try {
-    const result = await executeCode(activeTab, code);
-
-    if (result.success) {
-      let consoleText =
-        `Execution completed successfully.\n\n`;
-
-      if (result.stdout) {
-        consoleText += `Standard Output:\n${result.stdout}\n`;
-      }
-
-      if (result.value) {
-        consoleText += `\nReturn Value:\n${result.value}\n`;
-      }
-
-      if (result.stderr) {
-        consoleText += `\nStandard Error:\n${result.stderr}\n`;
-      }
-
-      setOutput(consoleText);
-      setExecutionStatus("Success");
-
-    } else {
-      let consoleText = "Execution failed.\n\n";
-
-      if (result.stdout) {
-        consoleText += `Standard Output:\n${result.stdout}\n`;
-      }
-
-      if (result.stderr) {
-        consoleText += `\nStandard Error:\n${result.stderr}\n`;
-      }
-
-      if (result.error) {
-        consoleText += `\nExecution Error:\n${result.error}`;
-      }
-
-      setOutput(consoleText);
+    if (!code.trim()) {
+      setOutput("Cannot execute empty code.");
       setExecutionStatus("Error");
+      setIsConsoleOpen(true);
+      return;
     }
 
-  } catch (error) {
+    if (isRunning) {
+      return;
+    }
+
+    // Data bindings are currently supported only for Python.
+    let bindings = {};
+
+    if (activeTab === "Python") {
+      try {
+        bindings = JSON.parse(bindingJson);
+
+        if (
+          bindings === null ||
+          typeof bindings !== "object" ||
+          Array.isArray(bindings)
+        ) {
+          throw new Error(
+            "Data bindings must be a JSON object."
+          );
+        }
+      } catch (error) {
+        setOutput(
+          "Invalid Data Bindings JSON.\n\n" +
+          error.message
+        );
+        setExecutionStatus("Error");
+        setIsConsoleOpen(true);
+        return;
+      }
+    }
+
+    setIsRunning(true);
+    setExecutionStatus("Running");
+    setIsConsoleOpen(true);
     setOutput(
-      "Execution failed.\n\n" +
-      "Unexpected frontend error:\n" +
-      error.message
+      `Executing ${activeTab}...\n\nPlease wait.`
     );
 
-    setExecutionStatus("Error");
+    try {
+      const result = await executeCode(
+        activeTab,
+        code,
+        bindings
+      );
 
-  } finally {
-    setIsRunning(false);
-  }
-};
+      let consoleText = "";
+
+      if (result.success) {
+        consoleText = "Execution completed successfully.\n\n";
+
+        if (result.stdout) {
+          consoleText +=
+            `Standard Output:\n${result.stdout}\n`;
+        }
+
+        if (result.value) {
+          consoleText +=
+            `\nReturn Value:\n${result.value}\n`;
+        }
+
+        if (result.stderr) {
+          consoleText +=
+            `\nStandard Error:\n${result.stderr}\n`;
+        }
+
+        setExecutionStatus("Success");
+      } else {
+        consoleText = "Execution failed.\n\n";
+
+        if (result.stdout) {
+          consoleText +=
+            `Standard Output:\n${result.stdout}\n`;
+        }
+
+        if (result.stderr) {
+          consoleText +=
+            `\nStandard Error:\n${result.stderr}\n`;
+        }
+
+        if (result.error) {
+          consoleText +=
+            `\nExecution Error:\n${result.error}\n`;
+        }
+
+        setExecutionStatus("Error");
+      }
+
+      // Display the bindings returned by the backend.
+      if (
+        activeTab === "Python" &&
+        result.bindings &&
+        typeof result.bindings === "object" &&
+        !Array.isArray(result.bindings)
+      ) {
+        setBindingJson(
+          JSON.stringify(result.bindings, null, 2)
+        );
+
+        consoleText +=
+          "\nUpdated Data Bindings:\n" +
+          JSON.stringify(result.bindings, null, 2);
+      }
+
+      setOutput(consoleText);
+
+    } catch (error) {
+      setOutput(
+        "Execution failed.\n\n" +
+        "Unexpected frontend error:\n" +
+        error.message
+      );
+
+      setExecutionStatus("Error");
+
+    } finally {
+      setIsRunning(false);
+    }
+  };
 
   const handleReset = () => {
     const confirmed = window.confirm(
@@ -268,12 +336,12 @@ const handleRun = async () => {
               </button>
 
               <button
-  className="run-button"
-  onClick={handleRun}
-  disabled={isRunning}
->
-  {isRunning ? "Running..." : "Run"}
-</button>
+                className="run-button"
+                onClick={handleRun}
+                disabled={isRunning}
+              >
+                {isRunning ? "Running..." : "Run"}
+              </button>
 
             </div>
           </div>
@@ -301,64 +369,138 @@ const handleRun = async () => {
             </div>
 
           </div>
-          <div className={`workspace-panels ${!isConsoleOpen ? "console-hidden" : ""}`}>
-          <div className="editor-container">
 
-            <Editor
-              height="560px"
-              language={currentLanguage.language}
-              theme="vs-dark"
-              value={codes[activeTab]}
-              onChange={handleEditorChange}
-              options={{
-                fontSize: 15,
-                minimap: {
-                  enabled: false
-                },
-                automaticLayout: true,
-                wordWrap: "on",
-                scrollBeyondLastLine: false,
-                tabSize: 4,
-                padding: {
-                  top: 16
-                },
-                lineNumbers: "on",
-                folding: true,
-                suggestOnTriggerCharacters: true,
-                smoothScrolling: true,
-                cursorSmoothCaretAnimation: "on"
+          {activeTab === "Python" && (
+            <section
+              style={{
+                padding: "16px 20px",
+                background: "#181818",
+                borderBottom: "1px solid #333"
               }}
-            />
+            >
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  marginBottom: "10px",
+                  gap: "12px",
+                  flexWrap: "wrap"
+                }}
+              >
+                <strong style={{ color: "#e5e7eb" }}>
+                  Python Data Bindings
+                </strong>
 
-          </div>
-
-          {isConsoleOpen && (
-            <div className="console">
-
-              <div className="console-header">
-
-                <div className="console-title">
-                  <span className="terminal-dot"></span>
-                  TERMINAL / OUTPUT
-                </div>
-
-                <button
-                  onClick={handleClearOutput}
+                <span
+                  style={{
+                    color: "#9ca3af",
+                    fontSize: "12px"
+                  }}
                 >
-                  Clear
-                </button>
-
+                  JSON input / shared Java-Python data
+                </span>
               </div>
 
-              <pre className="console-output">
-                {output || "No output available."}
-              </pre>
+              <textarea
+                aria-label="Python data bindings JSON"
+                value={bindingJson}
+                onChange={(event) =>
+                  setBindingJson(event.target.value)
+                }
+                spellCheck={false}
+                style={{
+                  display: "block",
+                  width: "100%",
+                  minHeight: "110px",
+                  boxSizing: "border-box",
+                  resize: "vertical",
+                  padding: "12px",
+                  border: "1px solid #444",
+                  borderRadius: "6px",
+                  background: "#101010",
+                  color: "#d4d4d4",
+                  fontFamily: "Consolas, monospace",
+                  fontSize: "13px",
+                  lineHeight: "1.6",
+                  outline: "none"
+                }}
+              />
 
-            </div>
+              <p
+                style={{
+                  color: "#9ca3af",
+                  fontSize: "12px",
+                  margin: "8px 0 0"
+                }}
+              >
+                Edit the initial values here. Python can modify
+                these values, and the updated bindings will
+                appear here after execution.
+              </p>
+            </section>
           )}
 
+          <div
+            className={`workspace-panels ${
+              !isConsoleOpen ? "console-hidden" : ""
+            }`}
+          >
+
+            <div className="editor-container">
+
+              <Editor
+                height="560px"
+                language={currentLanguage.language}
+                theme="vs-dark"
+                value={codes[activeTab]}
+                onChange={handleEditorChange}
+                options={{
+                  fontSize: 15,
+                  minimap: {
+                    enabled: false
+                  },
+                  automaticLayout: true,
+                  wordWrap: "on",
+                  scrollBeyondLastLine: false,
+                  tabSize: 4,
+                  padding: {
+                    top: 16
+                  },
+                  lineNumbers: "on",
+                  folding: true,
+                  suggestOnTriggerCharacters: true,
+                  smoothScrolling: true,
+                  cursorSmoothCaretAnimation: "on"
+                }}
+              />
 
             </div>
+
+            {isConsoleOpen && (
+              <div className="console">
+
+                <div className="console-header">
+
+                  <div className="console-title">
+                    <span className="terminal-dot"></span>
+                    TERMINAL / OUTPUT
+                  </div>
+
+                  <button onClick={handleClearOutput}>
+                    Clear
+                  </button>
+
+                </div>
+
+                <pre className="console-output">
+                  {output || "No output available."}
+                </pre>
+
+              </div>
+            )}
+
+          </div>
 
           <footer className="editor-footer">
 
