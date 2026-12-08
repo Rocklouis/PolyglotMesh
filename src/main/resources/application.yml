@@ -4,3 +4,7 @@ server:
 spring:
   application:
     name: polyglot-engine
+
+polyglot:
+  timeout-ms: 3000
+  allow-io: false

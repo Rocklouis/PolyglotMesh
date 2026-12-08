@@ -1,14 +1,13 @@
 package com.polyglotmesh.engine;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import com.polyglotmesh.engine.dto.ExecuteRequest;
+import com.polyglotmesh.engine.dto.ExecuteResponse;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.stereotype.Component;
 
 @Component
 public class HelloDemo implements CommandLineRunner {
 
-    private static final Logger log = LoggerFactory.getLogger(HelloDemo.class);
     private final PolyglotEngine engine;
 
     public HelloDemo(PolyglotEngine engine) {
@@ -17,7 +16,7 @@ public class HelloDemo implements CommandLineRunner {
 
     @Override
     public void run(String... args) {
-        PolyglotEngine.EvalResult js = engine.evalJavaScript("console.log('Hello from JS')");
-        log.info("js stdout=[{}]", js.stdout().trim());
+        ExecuteResponse r = engine.execute(new ExecuteRequest("python", "print('Hello')", 3000));
+        System.out.println("HelloDemo stdout=" + r.stdout() + " ok=" + r.ok());
     }
 }

@@ -1,12 +1,16 @@
 package com.polyglotmesh.api;
 
 import com.polyglotmesh.engine.PolyglotEngine;
+import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.Map;
 
 @RestController
+@CrossOrigin(origins = "*")
+@RequestMapping("/api")
 public class HealthController {
 
     private final PolyglotEngine engine;
@@ -15,12 +19,12 @@ public class HealthController {
         this.engine = engine;
     }
 
-    @GetMapping("/api/health")
+    @GetMapping("/health")
     public Map<String, Object> health() {
         return Map.of(
-                "status", "UP",
                 "service", "polyglot-engine",
-                "engineReady", engine.isReady()
+                "status", "UP",
+                "polyglotReady", engine.isReady()
         );
     }
 }
