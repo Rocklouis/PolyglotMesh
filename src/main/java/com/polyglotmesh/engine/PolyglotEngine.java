@@ -1,6 +1,6 @@
-
 package com.polyglotmesh.engine;
 
+import org.graalvm.polyglot.PolyglotException;
 import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
@@ -253,6 +253,32 @@ try (Context context = python
         timeout.cancel(false);
     }
 
+
+} catch (PolyglotException e) {
+
+    String errorMessage = e.toString();
+
+    if (e.isGuestException()) {
+        StringBuilder stackTrace = new StringBuilder(errorMessage);
+
+        for (PolyglotException.StackFrame frame
+                : e.getPolyglotStackTrace()) {
+
+            stackTrace.append(System.lineSeparator())
+                    .append(frame.toString());
+        }
+
+        errorMessage = stackTrace.toString();
+    }
+
+    return new EvalResult(
+            out.toString(StandardCharsets.UTF_8),
+            err.toString(StandardCharsets.UTF_8),
+            null,
+            errorMessage,
+            bindings
+    );
+
 } catch (Exception e) {
 
     return new EvalResult(
@@ -263,6 +289,7 @@ try (Context context = python
             bindings
     );
 }
+
 
     }
 
