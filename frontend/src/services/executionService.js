@@ -1,14 +1,16 @@
+
 const API_BASE_URL =
   import.meta.env.VITE_API_BASE_URL || "http://localhost:8081";
 
-export async function executeCode(language, code) {
+export async function executeCode(language, code, bindings = {}) {
   if (!code.trim()) {
     return {
       success: false,
       stdout: "",
       stderr: "",
       value: "",
-      error: "Cannot execute empty code."
+      error: "Cannot execute empty code.",
+      bindings: {}
     };
   }
 
@@ -22,7 +24,8 @@ export async function executeCode(language, code) {
         },
         body: JSON.stringify({
           language,
-          code
+          code,
+          bindings
         })
       }
     );
@@ -38,7 +41,8 @@ export async function executeCode(language, code) {
         stderr: "",
         value: "",
         error:
-          `Backend returned an invalid response (${response.status}).`
+          `Backend returned an invalid response (${response.status}).`,
+        bindings: {}
       };
     }
 
@@ -50,7 +54,8 @@ export async function executeCode(language, code) {
         value: data.value ?? "",
         error:
           data.error ??
-          `Execution request failed (${response.status}).`
+          `Execution request failed (${response.status}).`,
+        bindings: data.bindings ?? {}
       };
     }
 
@@ -59,10 +64,11 @@ export async function executeCode(language, code) {
       stdout: data.stdout ?? "",
       stderr: data.stderr ?? "",
       value: data.value ?? "",
-      error: data.error ?? null
+      error: data.error ?? null,
+      bindings: data.bindings ?? {}
     };
 
-  } catch (error) {
+  } catch {
     return {
       success: false,
       stdout: "",
@@ -71,7 +77,8 @@ export async function executeCode(language, code) {
       error:
         `Backend unavailable.\n\n` +
         `Unable to connect to ${API_BASE_URL}/api/execute.\n\n` +
-        `Make sure the execution backend is running.`
+        `Make sure the execution backend is running.`,
+      bindings: {}
     };
   }
 }

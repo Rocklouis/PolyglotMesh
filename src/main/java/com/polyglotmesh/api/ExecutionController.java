@@ -1,6 +1,8 @@
 
 package com.polyglotmesh.api;
 
+import java.util.Map;
+
 import com.polyglotmesh.engine.PolyglotEngine;
 import com.polyglotmesh.security.validation.InputValidator;
 
@@ -32,7 +34,8 @@ public class ExecutionController {
 
     public record ExecutionRequest(
             String language,
-            String code
+            String code,
+            Map<String, Object> bindings
     ) {}
 
     public record ExecutionResponse(
@@ -40,7 +43,8 @@ public class ExecutionController {
             String stdout,
             String stderr,
             String value,
-            String error
+            String error,
+            Map<String, Object> bindings
     ) {}
 
     @PostMapping("/execute")
@@ -52,7 +56,8 @@ public class ExecutionController {
                     ResponseEntity.badRequest().body(
                             new ExecutionResponse(
                                     false, "", "", null,
-                                    "Request cannot be empty"
+                                    "Request cannot be empty",
+                                    Map.of()
                             )
                     )
             );
@@ -68,7 +73,8 @@ public class ExecutionController {
                     ResponseEntity.badRequest().body(
                             new ExecutionResponse(
                                     false, "", "", null,
-                                    validationError
+                                    validationError,
+                                    Map.of()
                             )
                     )
             );
@@ -78,7 +84,8 @@ public class ExecutionController {
 
             PolyglotEngine.EvalResult result = engine.eval(
                     request.language(),
-                    request.code()
+                    request.code(),
+                    request.bindings()
             );
 
             boolean success = result.error() == null;
@@ -89,7 +96,8 @@ public class ExecutionController {
                             result.stdout() == null ? "" : result.stdout(),
                             result.stderr() == null ? "" : result.stderr(),
                             result.value(),
-                            result.error()
+                            result.error(),
+                            result.bindings()
                     )
             );
 
