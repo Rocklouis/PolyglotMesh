@@ -25,6 +25,11 @@ class DataBindingValidatorTest {
     }
 
     @Test
+    void shouldAcceptKeyWithSurroundingSpaces() {
+        assertNull(validator.validateKey(" studentData "));
+    }
+
+    @Test
     void shouldRejectKeyStartingWithNumber() {
         assertNotNull(validator.validateKey("123data"));
     }

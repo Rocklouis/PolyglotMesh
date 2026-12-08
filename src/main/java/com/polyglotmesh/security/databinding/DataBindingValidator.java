@@ -32,6 +32,8 @@ public class DataBindingValidator {
             return "Data binding key cannot be empty";
         }
 
+        key = key.trim();
+
         if (key.length() > 100) {
             return "Data binding key exceeds maximum allowed length";
         }
