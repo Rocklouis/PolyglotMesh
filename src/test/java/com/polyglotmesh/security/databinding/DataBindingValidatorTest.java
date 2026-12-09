@@ -54,4 +54,14 @@ class DataBindingValidatorTest {
     void shouldRejectJavaScriptReservedKeyword() {
         assertNotNull(validator.validateKey("function"));
     }
+
+    @Test
+    void shouldRejectUppercaseReservedKeyword() {
+        assertNotNull(validator.validateKey("CLASS"));
+    }
+
+    @Test
+    void shouldRejectMixedCaseReservedKeyword() {
+        assertNotNull(validator.validateKey("Function"));
+    }
 }

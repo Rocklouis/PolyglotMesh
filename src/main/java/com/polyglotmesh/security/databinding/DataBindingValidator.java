@@ -1,5 +1,6 @@
 package com.polyglotmesh.security.databinding;
 
+import java.util.Locale;
 import java.util.Set;
 
 import org.springframework.stereotype.Component;
@@ -8,7 +9,7 @@ import org.springframework.stereotype.Component;
 public class DataBindingValidator {
 
     private static final Set<String> RESERVED_KEYWORDS = Set.of(
-            "False", "None", "True",
+            "false", "none", "true",
             "and", "as", "assert", "async", "await",
             "break", "class", "continue", "def", "del",
             "elif", "else", "except", "finally", "for",
@@ -18,12 +19,11 @@ public class DataBindingValidator {
             "with", "yield",
             "case", "catch", "const", "debugger",
             "default", "delete", "do", "enum", "export",
-            "extends", "false", "function", "implements",
+            "extends", "function", "implements",
             "instanceof", "interface", "let", "new",
             "null", "package", "private", "protected",
             "public", "static", "super", "switch",
-            "this", "throw", "true", "typeof", "var",
-            "void"
+            "this", "throw", "typeof", "var", "void"
     );
 
     public String validateKey(String key) {
@@ -42,7 +42,7 @@ public class DataBindingValidator {
             return "Invalid data binding key format";
         }
 
-        if (RESERVED_KEYWORDS.contains(key)) {
+        if (RESERVED_KEYWORDS.contains(key.toLowerCase(Locale.ROOT))) {
             return "Data binding key cannot be a reserved keyword";
         }
 
