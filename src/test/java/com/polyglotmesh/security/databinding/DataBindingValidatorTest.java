@@ -40,6 +40,12 @@ class DataBindingValidatorTest {
     }
 
     @Test
+    void shouldAcceptKeyWithExactly100Characters() {
+        String key = "a".repeat(100);
+        assertNull(validator.validateKey(key));
+    }
+
+    @Test
     void shouldRejectKeyLongerThan100Characters() {
         String key = "a".repeat(101);
         assertNotNull(validator.validateKey(key));
