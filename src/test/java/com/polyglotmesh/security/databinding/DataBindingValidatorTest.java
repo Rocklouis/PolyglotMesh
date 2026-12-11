@@ -70,4 +70,64 @@ class DataBindingValidatorTest {
     void shouldRejectMixedCaseReservedKeyword() {
         assertNotNull(validator.validateKey("Function"));
     }
+    @Test
+    void shouldRejectWhitespaceOnlyKey() {
+        assertNotNull(validator.validateKey("   "));
+    }
+    @Test
+    void shouldRejectKeyContainingSpaces() {
+        assertNotNull(validator.validateKey("student data"));
+    }
+    @Test
+    void shouldAcceptKeyWithUnderscores() {
+        assertNull(validator.validateKey("student_data"));
+    }
+    @Test
+    void shouldAcceptSingleCharacterKey() {
+        assertNull(validator.validateKey("a"));
+    }
+
+    @Test
+    void shouldAcceptKeyWithNumbers() {
+        assertNull(validator.validateKey("student123"));
+    }
+
+    @Test
+    void shouldAcceptKeyStartingWithUppercase() {
+        assertNull(validator.validateKey("StudentData"));
+    }
+
+    @Test
+    void shouldRejectKeyStartingWithUnderscore() {
+        assertNotNull(validator.validateKey("_student"));
+    }
+
+    @Test
+    void shouldRejectKeyContainingDot() {
+        assertNotNull(validator.validateKey("student.data"));
+    }
+    @Test
+    void shouldAcceptKeyWithMultipleUnderscores() {
+        assertNull(validator.validateKey("student_first_name"));
+    }
+
+    @Test
+    void shouldAcceptKeyWithUppercaseAndNumbers() {
+        assertNull(validator.validateKey("StudentData123"));
+    }
+
+    @Test
+    void shouldRejectKeyStartingWithSpecialCharacter() {
+        assertNotNull(validator.validateKey("@student"));
+    }
+
+    @Test
+    void shouldRejectKeyContainingHyphen() {
+        assertNotNull(validator.validateKey("student-data"));
+    }
+
+    @Test
+    void shouldRejectKeyContainingWhitespaceAtEndAfterTrim() {
+        assertNull(validator.validateKey("studentData "));
+    }
 }
