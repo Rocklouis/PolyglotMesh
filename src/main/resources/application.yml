@@ -6,5 +6,6 @@ spring:
     name: polyglot-engine
 
 polyglot:
-  timeout-ms: 3000
+  timeout-ms: 15000
   allow-io: false
+  max-code-chars: 20000

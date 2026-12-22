@@ -27,6 +27,6 @@ public class RestExceptionHandler {
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ExecuteResponse> handleOther(Exception ex) {
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                .body(new ExecuteResponse(false, null, "", "", null, ex.getMessage(), false));
+                .body(new ExecuteResponse(false, null, "", "", null, ex.getMessage(), false, 0));
     }
 }

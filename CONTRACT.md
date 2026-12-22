@@ -1,36 +1,25 @@
-# PolyglotMesh Member 1 HTTP contract
+# PolyglotMesh HTTP contract
 
 Base URL: http://localhost:8080
 
-## GET /api/health
-Engine process is up. JSON includes status and polyglotReady.
+GET /api/health
+  status, polyglotReady, startedAt, uptimeMs
+  stats: evalCount, timeoutCount, errorCount, lastLanguage, lastDurationMs
 
-## POST /api/execute
-Content-Type: application/json
+GET /api/info
+  guestLanguages python|js, timeoutMs, allowIo, bindings, useDb
 
+POST /api/execute
 {
-  "language": "python" | "js",
-  "code": "print('Hello')",
-  "timeoutMs": 3000
-}
-
-timeoutMs is optional (default 3000, max 15000).
-
-Response:
-{
-  "ok": true,
   "language": "python",
-  "stdout": "Hello\n",
-  "stderr": "",
-  "value": null,
-  "error": null,
-  "timedOut": false
+  "code": "print('Hello')",
+  "timeoutMs": 3000,
+  "bindings": { "user": "mesh" },
+  "useDb": false
 }
 
-Guest syntax/runtime errors: HTTP 200, ok=false, error set.
-Invalid JSON: HTTP 400.
-CORS: * for the Monaco IDE.
-
-Sandbox baseline (Member 1): allowAllAccess false, allowIO false,
-no native, no subprocess, eval timeout. Full policy is Member 2.
-Save/load is Member 4. Monaco is Member 3.
+useDb true binds mock catalog as guest name db (not a real database).
+Each execute builds a new GraalVM Context and closes it (timeout uses close(true)).
+Java is not a guest language.
+Sandbox baseline: allowAllAccess false, allowIO false, no native, no subprocess.
+Full sandbox policy is Member 2. Monaco is Member 3. Save/load is Member 4.

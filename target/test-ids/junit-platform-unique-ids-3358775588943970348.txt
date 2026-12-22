@@ -1,0 +1,4 @@
+[engine:junit-jupiter]/[class:com.polyglotmesh.engine.PolyglotEngineTest]/[method:pythonHelloPrintsToStdout()]
+[engine:junit-jupiter]/[class:com.polyglotmesh.engine.PolyglotEngineTest]/[method:jsHelloPrintsToStdout()]
+[engine:junit-jupiter]/[class:com.polyglotmesh.engine.PolyglotEngineTest]/[method:timeoutStopsInfiniteLoop()]
+[engine:junit-jupiter]/[class:com.polyglotmesh.engine.PolyglotEngineTest]/[method:executeBindingsAreVisibleInPython()]
