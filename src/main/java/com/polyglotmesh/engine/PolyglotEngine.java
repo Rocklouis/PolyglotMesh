@@ -65,12 +65,13 @@ public class PolyglotEngine {
     }
 
     public record EvalResult(
-            String stdout,
-            String stderr,
-            String value,
-            String error,
-            Map<String, Object> bindings
-    ) {}
+        String stdout,
+        String stderr,
+        String value,
+        Object structuredValue,
+        String error,
+        Map<String, Object> bindings
+) {}
 
     public EvalResult evalPython(String code) {
         return execute("python", code, true, Map.of());
@@ -153,8 +154,8 @@ public class PolyglotEngine {
 
         if (validationError != null) {
             return new EvalResult(
-                    "", "", null, validationError, Map.of()
-            );
+        "", "", null, null, validationError, Map.of()
+);
         }
 
         Map<String, Object> bindings = new HashMap<>();
@@ -163,18 +164,18 @@ public class PolyglotEngine {
 
             if (!python) {
                 return new EvalResult(
-                        "", "", null,
-                        "Data bindings are currently supported only for Python",
-                        Map.of()
-                );
+        "", "", null, null,
+        "Data bindings are currently supported only for Python",
+        Map.of()
+);
             }
 
             if (suppliedBindings.size() > MAX_BINDINGS) {
                 return new EvalResult(
-                        "", "", null,
-                        "Too many data bindings",
-                        Map.of()
-                );
+        "", "", null, null,
+        "Too many data bindings",
+        Map.of()
+);
             }
 
             for (Map.Entry<String, Object> entry
@@ -187,8 +188,8 @@ public class PolyglotEngine {
 
                 if (keyError != null) {
                     return new EvalResult(
-                            "", "", null, keyError, Map.of()
-                    );
+        "", "", null, null, validationError, Map.of()
+);
                 }
 
                 String valueError = validateBindingValue(
@@ -197,8 +198,8 @@ public class PolyglotEngine {
 
                 if (valueError != null) {
                     return new EvalResult(
-                            "", "", null, valueError, Map.of()
-                    );
+        "", "", null, null, validationError, Map.of()
+);
                 }
 
                 bindings.put(
@@ -239,15 +240,18 @@ try (Context context = python
             }
         }
 
-        Value result = context.eval(language, code);
+Value result = context.eval(language, code);
 
-        return new EvalResult(
-                out.toString(StandardCharsets.UTF_8),
-                err.toString(StandardCharsets.UTF_8),
-                result == null ? null : result.toString(),
-                null,
-                bindings
-        );
+Object structuredValue = ValueConverter.toJava(result);
+
+return new EvalResult(
+        out.toString(StandardCharsets.UTF_8),
+        err.toString(StandardCharsets.UTF_8),
+        result == null ? null : result.toString(),
+        structuredValue,
+        null,
+        bindings
+);
 
     } finally {
         timeout.cancel(false);
@@ -272,22 +276,23 @@ try (Context context = python
     }
 
     return new EvalResult(
-            out.toString(StandardCharsets.UTF_8),
-            err.toString(StandardCharsets.UTF_8),
-            null,
-            errorMessage,
-            bindings
-    );
-
+        out.toString(StandardCharsets.UTF_8),
+        err.toString(StandardCharsets.UTF_8),
+        null,
+        null,
+        errorMessage,
+        bindings
+);
 } catch (Exception e) {
 
     return new EvalResult(
-            out.toString(StandardCharsets.UTF_8),
-            err.toString(StandardCharsets.UTF_8),
-            null,
-            e.toString(),
-            bindings
-    );
+        out.toString(StandardCharsets.UTF_8),
+        err.toString(StandardCharsets.UTF_8),
+        null,
+        null,
+        e.toString(),
+        bindings
+);
 }
 
 
@@ -317,9 +322,9 @@ try (Context context = python
         }
 
         return new EvalResult(
-                "", "", null,
-                "Unsupported language: " + language,
-                Map.of()
-        );
+        "", "", null, null,
+        "Unsupported language: " + language,
+        Map.of()
+);
     }
 }

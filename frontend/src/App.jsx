@@ -173,10 +173,19 @@ function App() {
             `Standard Output:\n${result.stdout}\n`;
         }
 
-        if (result.value) {
-          consoleText +=
-            `\nReturn Value:\n${result.value}\n`;
-        }
+        if (
+  result.structuredValue !== null &&
+  result.structuredValue !== undefined &&
+  typeof result.structuredValue === "object"
+) {
+  consoleText +=
+    "\nStructured Return Value:\n" +
+    JSON.stringify(result.structuredValue, null, 2) +
+    "\n";
+} else if (result.value) {
+  consoleText +=
+    `\nReturn Value:\n${result.value}\n`;
+}
 
         if (result.stderr) {
           consoleText +=

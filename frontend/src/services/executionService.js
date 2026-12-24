@@ -9,26 +9,20 @@ export async function executeCode(language, code, bindings = {}) {
       stdout: "",
       stderr: "",
       value: "",
+      structuredValue: null,
       error: "Cannot execute empty code.",
-      bindings: {}
+      bindings: {},
     };
   }
 
   try {
-    const response = await fetch(
-      `${API_BASE_URL}/api/execute`,
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
-          language,
-          code,
-          bindings
-        })
-      }
-    );
+    const response = await fetch(`${API_BASE_URL}/api/execute`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ language, code, bindings }),
+    });
 
     let data;
 
@@ -40,9 +34,9 @@ export async function executeCode(language, code, bindings = {}) {
         stdout: "",
         stderr: "",
         value: "",
-        error:
-          `Backend returned an invalid response (${response.status}).`,
-        bindings: {}
+        structuredValue: null,
+        error: `Backend returned an invalid response (${response.status}).`,
+        bindings: {},
       };
     }
 
@@ -52,10 +46,10 @@ export async function executeCode(language, code, bindings = {}) {
         stdout: data.stdout ?? "",
         stderr: data.stderr ?? "",
         value: data.value ?? "",
+        structuredValue: data.structuredValue ?? null,
         error:
-          data.error ??
-          `Execution request failed (${response.status}).`,
-        bindings: data.bindings ?? {}
+          data.error ?? `Execution request failed (${response.status}).`,
+        bindings: data.bindings ?? {},
       };
     }
 
@@ -64,21 +58,19 @@ export async function executeCode(language, code, bindings = {}) {
       stdout: data.stdout ?? "",
       stderr: data.stderr ?? "",
       value: data.value ?? "",
+      structuredValue: data.structuredValue ?? null,
       error: data.error ?? null,
-      bindings: data.bindings ?? {}
+      bindings: data.bindings ?? {},
     };
-
   } catch {
     return {
       success: false,
       stdout: "",
       stderr: "",
       value: "",
-      error:
-        `Backend unavailable.\n\n` +
-        `Unable to connect to ${API_BASE_URL}/api/execute.\n\n` +
-        `Make sure the execution backend is running.`,
-      bindings: {}
+      structuredValue: null,
+      error: `Backend unavailable.\n\nUnable to connect to ${API_BASE_URL}/api/execute.\n\nMake sure the execution backend is running.`,
+      bindings: {},
     };
   }
 }

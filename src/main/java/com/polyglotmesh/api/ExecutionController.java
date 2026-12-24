@@ -43,6 +43,7 @@ public class ExecutionController {
             String stdout,
             String stderr,
             String value,
+            Object structuredValue,
             String error,
             Map<String, Object> bindings
     ) {}
@@ -55,7 +56,7 @@ public class ExecutionController {
             return Mono.just(
                     ResponseEntity.badRequest().body(
                             new ExecutionResponse(
-                                    false, "", "", null,
+                                    false, "", "", null, null,
                                     "Request cannot be empty",
                                     Map.of()
                             )
@@ -72,7 +73,7 @@ public class ExecutionController {
             return Mono.just(
                     ResponseEntity.badRequest().body(
                             new ExecutionResponse(
-                                    false, "", "", null,
+                                    false, "", "", null, null,
                                     validationError,
                                     Map.of()
                             )
@@ -96,6 +97,7 @@ public class ExecutionController {
                             result.stdout() == null ? "" : result.stdout(),
                             result.stderr() == null ? "" : result.stderr(),
                             result.value(),
+                            result.structuredValue(),
                             result.error(),
                             result.bindings()
                     )
