@@ -109,4 +109,182 @@ class PolyglotEngineTest {
             guard.shutdown();
         }
     }
+
+    @Test
+    void shouldRejectInvalidBindingKey() {
+        ExecutionGuard guard = new ExecutionGuard();
+
+        PolyglotEngine engine = new PolyglotEngine(
+                new SandboxConfig(),
+                guard,
+                new InputValidator()
+        );
+
+        try {
+            Map<String, Object> bindings = new HashMap<>();
+            bindings.put("1invalid", 100);
+
+            PolyglotEngine.EvalResult result =
+                    engine.eval("python", "pass", bindings);
+
+            assertEquals(
+                    "Invalid data binding key format",
+                    result.error()
+            );
+
+        } finally {
+            guard.shutdown();
+        }
+    }
+
+    @Test
+    void shouldRejectDuplicateKeysAfterTrimming() {
+        ExecutionGuard guard = new ExecutionGuard();
+
+        PolyglotEngine engine = new PolyglotEngine(
+                new SandboxConfig(),
+                guard,
+                new InputValidator()
+        );
+
+        try {
+            Map<String, Object> bindings = new HashMap<>();
+            bindings.put("score", 80);
+            bindings.put(" score ", 90);
+
+            PolyglotEngine.EvalResult result =
+                    engine.eval("python", "pass", bindings);
+
+            assertEquals(
+                    "Duplicate data binding key after trimming",
+                    result.error()
+            );
+
+        } finally {
+            guard.shutdown();
+        }
+    }
+
+    @Test
+    void shouldRejectUnsupportedBindingValueType() {
+        ExecutionGuard guard = new ExecutionGuard();
+
+        PolyglotEngine engine = new PolyglotEngine(
+                new SandboxConfig(),
+                guard,
+                new InputValidator()
+        );
+
+        try {
+            Map<String, Object> bindings = new HashMap<>();
+            bindings.put("data", new Object());
+
+            PolyglotEngine.EvalResult result =
+                    engine.eval("python", "pass", bindings);
+
+            assertEquals(
+                    "Unsupported data binding value type: Object",
+                    result.error()
+            );
+
+        } finally {
+            guard.shutdown();
+        }
+    }
+
+    @Test
+    void shouldRejectTooManyBindings() {
+        ExecutionGuard guard = new ExecutionGuard();
+
+        PolyglotEngine engine = new PolyglotEngine(
+                new SandboxConfig(),
+                guard,
+                new InputValidator()
+        );
+
+        try {
+            Map<String, Object> bindings = new HashMap<>();
+
+            for (int i = 0; i < 51; i++) {
+                bindings.put("key" + i, i);
+            }
+
+            PolyglotEngine.EvalResult result =
+                    engine.eval("python", "pass", bindings);
+
+            assertEquals("Too many data bindings", result.error());
+
+        } finally {
+            guard.shutdown();
+        }
+    }
+
+    @Test
+    void shouldRejectMapWithTooManyEntries() {
+        ExecutionGuard guard = new ExecutionGuard();
+
+        PolyglotEngine engine = new PolyglotEngine(
+                new SandboxConfig(),
+                guard,
+                new InputValidator()
+        );
+
+        try {
+            Map<String, Object> largeMap = new HashMap<>();
+
+            for (int i = 0; i < 101; i++) {
+                largeMap.put("item" + i, i);
+            }
+
+            Map<String, Object> bindings = new HashMap<>();
+            bindings.put("data", largeMap);
+
+            PolyglotEngine.EvalResult result =
+                    engine.eval("python", "pass", bindings);
+
+            assertEquals(
+                    "Data binding map contains too many entries",
+                    result.error()
+            );
+
+        } finally {
+            guard.shutdown();
+        }
+    }
+
+    @Test
+    void shouldRejectExcessiveBindingNesting() {
+        ExecutionGuard guard = new ExecutionGuard();
+
+        PolyglotEngine engine = new PolyglotEngine(
+                new SandboxConfig(),
+                guard,
+                new InputValidator()
+        );
+
+        try {
+            Map<String, Object> nested = new HashMap<>();
+            Map<String, Object> current = nested;
+
+            for (int i = 0; i < 7; i++) {
+                Map<String, Object> child = new HashMap<>();
+                current.put("child", child);
+                current = child;
+            }
+
+            Map<String, Object> bindings = new HashMap<>();
+            bindings.put("data", nested);
+
+            PolyglotEngine.EvalResult result =
+                    engine.eval("python", "pass", bindings);
+
+            assertEquals(
+                    "Data binding nesting exceeds maximum depth",
+                    result.error()
+            );
+
+        } finally {
+            guard.shutdown();
+        }
+    }
 }

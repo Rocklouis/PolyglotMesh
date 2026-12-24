@@ -154,8 +154,8 @@ public class PolyglotEngine {
 
         if (validationError != null) {
             return new EvalResult(
-        "", "", null, null, validationError, Map.of()
-);
+                    "", "", null, null, validationError, Map.of()
+            );
         }
 
         Map<String, Object> bindings = new HashMap<>();
@@ -164,18 +164,18 @@ public class PolyglotEngine {
 
             if (!python) {
                 return new EvalResult(
-        "", "", null, null,
-        "Data bindings are currently supported only for Python",
-        Map.of()
-);
+                        "", "", null, null,
+                        "Data bindings are currently supported only for Python",
+                        Map.of()
+                );
             }
 
             if (suppliedBindings.size() > MAX_BINDINGS) {
                 return new EvalResult(
-        "", "", null, null,
-        "Too many data bindings",
-        Map.of()
-);
+                        "", "", null, null,
+                        "Too many data bindings",
+                        Map.of()
+                );
             }
 
             for (Map.Entry<String, Object> entry
@@ -188,8 +188,19 @@ public class PolyglotEngine {
 
                 if (keyError != null) {
                     return new EvalResult(
-        "", "", null, null, validationError, Map.of()
-);
+                            "", "", null, null, keyError, Map.of()
+                    );
+                }
+
+                // Normalize whitespace before passing the key to Python.
+                String normalizedKey = key.trim();
+
+                if (bindings.containsKey(normalizedKey)) {
+                    return new EvalResult(
+                            "", "", null, null,
+                            "Duplicate data binding key after trimming",
+                            Map.of()
+                    );
                 }
 
                 String valueError = validateBindingValue(
@@ -198,12 +209,12 @@ public class PolyglotEngine {
 
                 if (valueError != null) {
                     return new EvalResult(
-        "", "", null, null, validationError, Map.of()
-);
+                            "", "", null, null, valueError, Map.of()
+                    );
                 }
 
                 bindings.put(
-                        key,
+                        normalizedKey,
                         copyBindingValue(entry.getValue())
                 );
             }
@@ -212,88 +223,85 @@ public class PolyglotEngine {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         ByteArrayOutputStream err = new ByteArrayOutputStream();
 
+        try (Context context = python
+                ? sandboxConfig.createPythonContext(out, err)
+                : sandboxConfig.createJavaScriptContext(out, err)) {
 
-try (Context context = python
-        ? sandboxConfig.createPythonContext(out, err)
-        : sandboxConfig.createJavaScriptContext(out, err)) {
+            // Initialize Python before starting the execution timeout.
+            if (python) {
+                context.eval("python", "pass");
+            }
 
-    // Initialize Python before starting the execution timeout.
-    if (python) {
-        context.eval("python", "pass");
-    }
+            ScheduledFuture<?> timeout =
+                    executionGuard.scheduleCancellation(
+                            context, EXECUTION_TIMEOUT
+                    );
 
-    ScheduledFuture<?> timeout =
-            executionGuard.scheduleCancellation(
-                    context, EXECUTION_TIMEOUT
+            try {
+                if (python) {
+                    for (Map.Entry<String, Object> entry
+                            : bindings.entrySet()) {
+
+                        context.getBindings("python").putMember(
+                                entry.getKey(),
+                                entry.getValue()
+                        );
+                    }
+                }
+
+                Value result = context.eval(language, code);
+                Object structuredValue = ValueConverter.toJava(result);
+
+                return new EvalResult(
+                        out.toString(StandardCharsets.UTF_8),
+                        err.toString(StandardCharsets.UTF_8),
+                        result == null ? null : result.toString(),
+                        structuredValue,
+                        null,
+                        bindings
+                );
+
+            } finally {
+                timeout.cancel(false);
+            }
+
+        } catch (PolyglotException e) {
+
+            String errorMessage = e.toString();
+
+            if (e.isGuestException()) {
+                StringBuilder stackTrace = new StringBuilder(errorMessage);
+
+                for (PolyglotException.StackFrame frame
+                        : e.getPolyglotStackTrace()) {
+
+                    stackTrace.append(System.lineSeparator())
+                            .append(frame.toString());
+                }
+
+                errorMessage = stackTrace.toString();
+            }
+
+            return new EvalResult(
+                    out.toString(StandardCharsets.UTF_8),
+                    err.toString(StandardCharsets.UTF_8),
+                    null,
+                    null,
+                    errorMessage,
+                    bindings
             );
 
-    try {
+        } catch (Exception e) {
 
-        if (python) {
-            for (Map.Entry<String, Object> entry
-                    : bindings.entrySet()) {
-
-                context.getBindings("python").putMember(
-                        entry.getKey(),
-                        entry.getValue()
-                );
-            }
+            return new EvalResult(
+                    out.toString(StandardCharsets.UTF_8),
+                    err.toString(StandardCharsets.UTF_8),
+                    null,
+                    null,
+                    e.toString(),
+                    bindings
+            );
         }
-
-Value result = context.eval(language, code);
-
-Object structuredValue = ValueConverter.toJava(result);
-
-return new EvalResult(
-        out.toString(StandardCharsets.UTF_8),
-        err.toString(StandardCharsets.UTF_8),
-        result == null ? null : result.toString(),
-        structuredValue,
-        null,
-        bindings
-);
-
-    } finally {
-        timeout.cancel(false);
-    }
-
-
-} catch (PolyglotException e) {
-
-    String errorMessage = e.toString();
-
-    if (e.isGuestException()) {
-        StringBuilder stackTrace = new StringBuilder(errorMessage);
-
-        for (PolyglotException.StackFrame frame
-                : e.getPolyglotStackTrace()) {
-
-            stackTrace.append(System.lineSeparator())
-                    .append(frame.toString());
-        }
-
-        errorMessage = stackTrace.toString();
-    }
-
-    return new EvalResult(
-        out.toString(StandardCharsets.UTF_8),
-        err.toString(StandardCharsets.UTF_8),
-        null,
-        null,
-        errorMessage,
-        bindings
-);
-} catch (Exception e) {
-
-    return new EvalResult(
-        out.toString(StandardCharsets.UTF_8),
-        err.toString(StandardCharsets.UTF_8),
-        null,
-        null,
-        e.toString(),
-        bindings
-);
-}
 
 
     }
