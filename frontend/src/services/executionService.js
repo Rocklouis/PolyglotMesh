@@ -74,3 +74,32 @@ export async function executeCode(language, code, bindings = {}) {
     };
   }
 }
+
+
+export async function runBenchmark(language) {
+  const response = await fetch(`${API_BASE_URL}/api/benchmark`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ language }),
+  });
+
+  let data;
+
+  try {
+    data = await response.json();
+  } catch {
+    throw new Error(
+      `Backend returned an invalid response (${response.status}).`
+    );
+  }
+
+  if (!response.ok) {
+    throw new Error(
+      data.error ?? `Benchmark request failed (${response.status}).`
+    );
+  }
+
+  return data;
+}

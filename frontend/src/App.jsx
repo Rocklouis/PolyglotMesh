@@ -1,7 +1,7 @@
 
 import { useEffect, useState } from "react";
 import Editor from "@monaco-editor/react";
-import { executeCode } from "./services/executionService";
+import { executeCode, runBenchmark } from "./services/executionService";
 import "./App.css";
 
 const STORAGE_KEY = "polyglotmesh-code-v1";
@@ -86,6 +86,11 @@ function App() {
   const [saveStatus, setSaveStatus] = useState("Saved locally");
   const [isRunning, setIsRunning] = useState(false);
   const [executionStatus, setExecutionStatus] = useState("Ready");
+
+  const [benchmarkLanguage, setBenchmarkLanguage] = useState("python");
+  const [benchmarkResult, setBenchmarkResult] = useState(null);
+  const [benchmarkError, setBenchmarkError] = useState("");
+  const [isBenchmarking, setIsBenchmarking] = useState(false);
 
   const currentLanguage = languages[activeTab];
 
@@ -243,6 +248,25 @@ function App() {
 
     } finally {
       setIsRunning(false);
+    }
+  };
+
+  const handleBenchmark = async () => {
+    if (isBenchmarking) return;
+
+    setIsBenchmarking(true);
+    setBenchmarkError("");
+    setBenchmarkResult(null);
+
+    try {
+      const result = await runBenchmark(benchmarkLanguage);
+      setBenchmarkResult(result);
+    } catch (error) {
+      setBenchmarkError(
+        error.message || "Benchmark request failed."
+      );
+    } finally {
+      setIsBenchmarking(false);
     }
   };
 
@@ -527,6 +551,110 @@ function App() {
 
           </footer>
 
+        </section>
+
+        <section className="benchmark-panel">
+          <div className="benchmark-heading">
+            <div>
+              <h2>Runtime Benchmark</h2>
+              <p>Compare GraalVM execution with local mock processing.</p>
+            </div>
+          </div>
+
+          <div className="benchmark-controls">
+            <label htmlFor="benchmark-language">
+              Benchmark Language
+            </label>
+
+            <select
+              id="benchmark-language"
+              value={benchmarkLanguage}
+              onChange={(event) => {
+                setBenchmarkLanguage(event.target.value);
+                setBenchmarkResult(null);
+                setBenchmarkError("");
+              }}
+              disabled={isBenchmarking}
+            >
+              <option value="python">Python</option>
+              <option value="javascript">JavaScript</option>
+            </select>
+
+            <button
+              className="benchmark-button"
+              onClick={handleBenchmark}
+              disabled={isBenchmarking}
+            >
+              {isBenchmarking ? "Running Benchmark..." : "Run Benchmark"}
+            </button>
+          </div>
+
+          {benchmarkError && (
+            <p className="benchmark-error" role="alert">
+              {benchmarkError}
+            </p>
+          )}
+
+          {benchmarkResult && (
+            <>
+              <div className="benchmark-meta">
+                <span>Warmups: {benchmarkResult.warmupIterations}</span>
+                <span>Measured runs: {benchmarkResult.measuredIterations}</span>
+                <span>Language: {benchmarkResult.language}</span>
+              </div>
+
+              <div className="benchmark-results">
+                <div className="benchmark-card">
+                  <h3>Polyglot Engine</h3>
+
+                  <div className="benchmark-stat">
+                    <span>Average</span>
+                    <strong>{benchmarkResult.polyglot.averageMs} ms</strong>
+                  </div>
+
+                  <div className="benchmark-stat">
+                    <span>Minimum</span>
+                    <strong>{benchmarkResult.polyglot.minMs} ms</strong>
+                  </div>
+
+                  <div className="benchmark-stat">
+                    <span>Maximum</span>
+                    <strong>{benchmarkResult.polyglot.maxMs} ms</strong>
+                  </div>
+                </div>
+
+                <div className="benchmark-card">
+                  <h3>Local Mock REST-Style</h3>
+
+                  <div className="benchmark-stat">
+                    <span>Average</span>
+                    <strong>{benchmarkResult.mockRest.averageMs} ms</strong>
+                  </div>
+
+                  <div className="benchmark-stat">
+                    <span>Minimum</span>
+                    <strong>{benchmarkResult.mockRest.minMs} ms</strong>
+                  </div>
+
+                  <div className="benchmark-stat">
+                    <span>Maximum</span>
+                    <strong>{benchmarkResult.mockRest.maxMs} ms</strong>
+                  </div>
+                </div>
+              </div>
+
+              <p className="benchmark-comparison">
+                {benchmarkResult.comparisonType}
+              </p>
+            </>
+          )}
+
+          <p className="benchmark-disclaimer">
+            The mock path performs local in-memory processing and JSON
+            serialization only. It does not make an HTTP request or measure
+            network latency. Polyglot measurements include context setup
+            and cleanup.
+          </p>
         </section>
 
       </main>
