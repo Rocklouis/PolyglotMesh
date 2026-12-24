@@ -14,6 +14,7 @@ public class SandboxConfig {
     private static final HostAccess PYTHON_HOST_ACCESS =
             HostAccess.newBuilder(HostAccess.NONE)
                     .allowMapAccess(true)
+                    .allowListAccess(true)
                     .build();
 
     public Context createPythonContext(

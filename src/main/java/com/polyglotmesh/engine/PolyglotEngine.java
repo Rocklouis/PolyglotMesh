@@ -4,7 +4,9 @@ import org.graalvm.polyglot.PolyglotException;
 import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ScheduledFuture;
 
@@ -26,6 +28,7 @@ public class PolyglotEngine {
 
     private static final int MAX_BINDINGS = 50;
     private static final int MAX_MAP_ENTRIES = 100;
+    private static final int MAX_LIST_ELEMENTS = 100;
     private static final int MAX_NESTING_DEPTH = 5;
 
     private final SandboxConfig sandboxConfig;
@@ -119,6 +122,22 @@ public class PolyglotEngine {
 
             return null;
         }
+        if (value instanceof List<?> list) {
+
+            if (list.size() > MAX_LIST_ELEMENTS) {
+                return "Data binding list contains too many elements";
+            }
+
+            for (Object item : list) {
+                String error = validateBindingValue(item, depth + 1);
+
+                if (error != null) {
+                    return error;
+                }
+            }
+
+            return null;
+        }
 
         return "Unsupported data binding value type: "
                 + value.getClass().getSimpleName();
@@ -135,6 +154,16 @@ public class PolyglotEngine {
                         (String) entry.getKey(),
                         copyBindingValue(entry.getValue())
                 );
+            }
+
+            return copy;
+        }
+
+        if (value instanceof List<?> list) {
+            List<Object> copy = new ArrayList<>();
+
+            for (Object item : list) {
+                copy.add(copyBindingValue(item));
             }
 
             return copy;

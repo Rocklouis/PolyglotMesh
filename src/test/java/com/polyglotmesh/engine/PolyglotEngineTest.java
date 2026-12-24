@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 import org.junit.jupiter.api.Test;
@@ -104,6 +105,50 @@ class PolyglotEngineTest {
                     "passed",
                     updatedShared.get("status")
             );
+
+        } finally {
+            guard.shutdown();
+        }
+    }
+
+    @Test
+    void shouldProcessListOfNestedMapBindingsInPython() {
+
+        ExecutionGuard guard = new ExecutionGuard();
+
+        PolyglotEngine engine = new PolyglotEngine(
+                new SandboxConfig(),
+                guard,
+                new InputValidator()
+        );
+
+        try {
+            List<Map<String, Object>> records = new java.util.ArrayList<>();
+
+            Map<String, Object> first = new HashMap<>();
+            first.put("name", "Laptop");
+            first.put("amount", 50000);
+
+            Map<String, Object> second = new HashMap<>();
+            second.put("name", "Phone");
+            second.put("amount", 20000);
+
+            records.add(first);
+            records.add(second);
+
+            Map<String, Object> bindings = new HashMap<>();
+            bindings.put("records", records);
+
+            String pythonCode = """
+                    total = sum(record["amount"] for record in records)
+                    print(total)
+                    """;
+
+            PolyglotEngine.EvalResult result =
+                    engine.eval("python", pythonCode, bindings);
+
+            assertNull(result.error());
+            assertEquals("70000", result.stdout().trim());
 
         } finally {
             guard.shutdown();
@@ -244,6 +289,77 @@ class PolyglotEngineTest {
 
             assertEquals(
                     "Data binding map contains too many entries",
+                    result.error()
+            );
+
+        } finally {
+            guard.shutdown();
+        }
+    }
+
+    @Test
+    void shouldRejectBindingListWithTooManyElements() {
+        ExecutionGuard guard = new ExecutionGuard();
+
+        PolyglotEngine engine = new PolyglotEngine(
+                new SandboxConfig(),
+                guard,
+                new InputValidator()
+        );
+
+        try {
+            List<Integer> largeList = new java.util.ArrayList<>();
+
+            for (int i = 0; i < 101; i++) {
+                largeList.add(i);
+            }
+
+            Map<String, Object> bindings = new HashMap<>();
+            bindings.put("data", largeList);
+
+            PolyglotEngine.EvalResult result =
+                    engine.eval("python", "pass", bindings);
+
+            assertEquals(
+                    "Data binding list contains too many elements",
+                    result.error()
+            );
+
+        } finally {
+            guard.shutdown();
+        }
+    }
+
+    @Test
+    void shouldRejectExcessiveListAndMapNesting() {
+        ExecutionGuard guard = new ExecutionGuard();
+
+        PolyglotEngine engine = new PolyglotEngine(
+                new SandboxConfig(),
+                guard,
+                new InputValidator()
+        );
+
+        try {
+            List<Object> nested = new java.util.ArrayList<>();
+            Map<String, Object> current = new HashMap<>();
+
+            nested.add(current);
+
+            for (int i = 0; i < 6; i++) {
+                Map<String, Object> child = new HashMap<>();
+                current.put("child", child);
+                current = child;
+            }
+
+            Map<String, Object> bindings = new HashMap<>();
+            bindings.put("data", nested);
+
+            PolyglotEngine.EvalResult result =
+                    engine.eval("python", "pass", bindings);
+
+            assertEquals(
+                    "Data binding nesting exceeds maximum depth",
                     result.error()
             );
 
